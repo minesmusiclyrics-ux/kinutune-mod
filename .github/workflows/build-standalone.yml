@@ -1,0 +1,33 @@
+name: build-standalone
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-app:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES=arm64 -DPITCHNET_REQUIRE_MODELS=OFF
+
+      - name: Build standalone app
+        run: cmake --build build --config Release --parallel 3 --target PitchNet
+
+      - name: Package app
+        run: |
+          APP=$(find build -name '*.app' -maxdepth 5 -print -quit)
+          echo "Packaging: $APP"
+          ditto -c -k --keepParent "$APP" KinuTuneApp.zip
+          ls -la KinuTuneApp.zip
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KinuTune-Standalone-macOS
+          path: KinuTuneApp.zip
